@@ -6,6 +6,8 @@ createApp({
     WalsegIngestLane: window.WalsegIngestLane,
     WalsegJournalRail: window.WalsegJournalRail,
     WalsegDecodeBench: window.WalsegDecodeBench,
+    WalsegQuarantineShelf: window.WalsegQuarantineShelf,
+    WalsegLoginPanel: window.WalsegLoginPanel,
   },
   data() {
     return {
@@ -20,6 +22,8 @@ createApp({
       journal: [],
       faults: [],
       lastJob: null,
+      quarantine: [],
+      settlement: null,
     };
   },
   async mounted() {
@@ -64,6 +68,18 @@ createApp({
       const res = await fetch("/api/volumes/" + encodeURIComponent(this.selectedVol) + "/segments", { credentials: "include" });
       const data = await res.json();
       this.segments = data.items || [];
+      await Promise.all([this.loadQuarantine(), this.loadSettlement()]);
+    },
+    async loadQuarantine() {
+      if (!this.selectedVol) return;
+      const res = await fetch("/api/quarantine/" + encodeURIComponent(this.selectedVol), { credentials: "include" });
+      const data = await res.json();
+      this.quarantine = data.items || [];
+    },
+    async loadSettlement() {
+      if (!this.selectedVol) return;
+      const res = await fetch("/api/volumes/" + encodeURIComponent(this.selectedVol) + "/settlement", { credentials: "include" });
+      this.settlement = await res.json();
     },
     async loadJournal() {
       const res = await fetch("/api/journal/recent", { credentials: "include" });
@@ -83,6 +99,9 @@ createApp({
       this.lastJob = outcome;
       await Promise.all([this.loadVolumes(), this.loadSegments(), this.loadJournal()]);
     },
+    async onPromoted() {
+      await Promise.all([this.loadVolumes(), this.loadSegments(), this.loadJournal()]);
+    },
     setView(name) { this.view = name; },
   },
   template: `
@@ -94,15 +113,19 @@ createApp({
         <button :class="{active: view==='ingest'}" @click="setView('ingest')">投喂</button>
         <button :class="{active: view==='journal'}" @click="setView('journal')">日志</button>
         <button :class="{active: view==='decode'}" @click="setView('decode')">解码</button>
+        <button :class="{active: view==='login'}" @click="setView('login')">值班登录</button>
       </nav>
     </header>
     <main class="main">
       <WalsegSegmentDeck v-show="view==='segments'" :volumes="volumes" :segments="segments"
-        :selected-vol="selectedVol" @select-vol="onSelectVol"/>
+        :selected-vol="selectedVol" :settlement="settlement" @select-vol="onSelectVol"/>
+      <WalsegQuarantineShelf v-if="view==='segments'" :items="quarantine" :vol-key="selectedVol"
+        @promoted="onPromoted"/>
       <WalsegIngestLane v-show="view==='ingest'" :volumes="volumes" :selected-vol="selectedVol"
         :last-job="lastJob" @ingested="onIngested"/>
       <WalsegJournalRail v-show="view==='journal'" :entries="journal"/>
-      <WalsegDecodeBench v-show="view==='decode'" :faults="faults"/>
+      <WalsegDecodeBench v-show="view==='decode'" :faults="faults" :vol-key="selectedVol"/>
+      <WalsegLoginPanel v-if="view==='login'" :profile="profile"/>
     </main>
   </div>
   <div v-else class="login-box panel">

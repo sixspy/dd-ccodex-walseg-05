@@ -11,7 +11,9 @@ HELP_SECTIONS: list[dict[str, str]] = [
     {"id": "slotbook", "title": "页型故障表", "body": "十五个切口以页型登记表发现，默认 wired 为假。"},
     {"id": "quota", "title": "段卷配额", "body": "used_pages 随好页递增，超限拒投。"},
     {"id": "quarantine", "title": "隔离廊", "body": "畸形页保留 error_code 与十六进制片段供对照。"},
-    {"id": "decode", "title": "解码预览", "body": "不上账，仅扫页展示 TLV 与错误码。"},
+    {"id": "decode", "title": "解码预览", "body": "不上账，仅扫页展示 TLV 与错误码；对回绕页标注“回绕”。"},
+    {"id": "clock", "title": "时钟口径", "body": "倒拨时钟回绕段禁当新段升格；口径锁定后不可改口，默认入隔离廊争议版本。"},
+    {"id": "settlement", "title": "三面收口", "body": "单调时间窗面、正式段卷面、段号前进标须同源；缺一面即假绿不报完工。"},
     {"id": "compose", "title": "容器交付", "body": "单服务 FastAPI 托管静态前端与 SQLite 卷。"},
 ]
 

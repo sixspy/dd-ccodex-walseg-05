@@ -14,6 +14,7 @@ os.environ["WALSEG_FIXTURES"] = str(ROOT / "fixtures")
 os.environ["PYTHONPATH"] = str(ROOT / "backend")
 
 from walseg.app import app  # noqa: E402
+from walseg.api import deps  # noqa: E402
 
 
 @pytest.fixture()
@@ -21,5 +22,7 @@ def client(tmp_path, monkeypatch):
     db_file = tmp_path / "test.sqlite"
     monkeypatch.setenv("WALSEG_DB", str(db_file))
     monkeypatch.setenv("WALSEG_FIXTURES", str(ROOT / "fixtures"))
+    deps._store = None  # 每个测试独立库，避免全局缓存串库
     with TestClient(app) as c:
         yield c
+    deps._store = None

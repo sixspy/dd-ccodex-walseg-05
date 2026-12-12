@@ -48,7 +48,7 @@ def build_job_narrative(job: dict[str, Any]) -> dict[str, Any]:
     pages = job.get("pages") or []
     verdict_lines = summarize_job_pages(pages)
     accept = sum(1 for line in verdict_lines if line.verdict == "accept")
-    reject = sum(1 for line in verdict_lines if line.verdict == "reject")
+    reject = sum(1 for line in verdict_lines if line.verdict in {"reject", "quarantine", "drop"})
     codes: dict[str, int] = {}
     for line in verdict_lines:
         if line.error_code:

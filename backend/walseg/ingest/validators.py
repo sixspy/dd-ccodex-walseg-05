@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from walseg.settings import max_upload_bytes
 from walseg.wal.constants import PAGE_SIZE
 
 
 def validate_byte_length(data: bytes) -> tuple[bool, str]:
     if len(data) == 0:
         return False, "空载荷"
+    if len(data) > max_upload_bytes():
+        return False, f"字节数 {len(data)} 超过单次投喂上限 {max_upload_bytes()}"
     if len(data) % PAGE_SIZE != 0:
         return False, f"字节数 {len(data)} 不是 {PAGE_SIZE} 的整数倍"
     return True, ""

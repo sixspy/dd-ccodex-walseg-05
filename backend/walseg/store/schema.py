@@ -87,6 +87,41 @@ CREATE TABLE IF NOT EXISTS quarantine_rows (
     error_code TEXT NOT NULL,
     raw_hex TEXT NOT NULL,
     created_at TEXT NOT NULL,
+    job_id INTEGER,
+    source_name TEXT NOT NULL DEFAULT '',
+    page_epoch INTEGER,
+    page_lsn INTEGER,
+    dispute_state TEXT NOT NULL DEFAULT 'pending',
+    retry_epoch INTEGER,
+    segment_id INTEGER,
+    resolved_at TEXT,
     FOREIGN KEY(volume_id) REFERENCES segment_volumes(id)
 );
+
+-- 每个卷只允许一条口径记录。locked=1 后 policy 不可改口。
+CREATE TABLE IF NOT EXISTS volume_clock (
+    volume_id INTEGER PRIMARY KEY,
+    policy TEXT NOT NULL DEFAULT 'hold_quarantine',
+    locked INTEGER NOT NULL DEFAULT 0,
+    epoch_high_water INTEGER,
+    seg_no_high_water INTEGER,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY(volume_id) REFERENCES segment_volumes(id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_quarantine_pending
+    ON quarantine_rows(volume_id, page_index, page_epoch, error_code)
+    WHERE dispute_state = 'pending';
 """
+
+# 旧库增量迁移：(表, 列, 列定义)。只加列，不改既有列语义。
+COLUMN_MIGRATIONS: list[tuple[str, str, str]] = [
+    ("quarantine_rows", "job_id", "INTEGER"),
+    ("quarantine_rows", "source_name", "TEXT NOT NULL DEFAULT ''"),
+    ("quarantine_rows", "page_epoch", "INTEGER"),
+    ("quarantine_rows", "page_lsn", "INTEGER"),
+    ("quarantine_rows", "dispute_state", "TEXT NOT NULL DEFAULT 'pending'"),
+    ("quarantine_rows", "retry_epoch", "INTEGER"),
+    ("quarantine_rows", "segment_id", "INTEGER"),
+    ("quarantine_rows", "resolved_at", "TEXT"),
+]

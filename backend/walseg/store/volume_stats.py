@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from walseg.store.clock_reconcile import reconcile_clock_surfaces
 from walseg.store.repos import QuarantineRepo, SegmentRepo, VolumeRepo
 from walseg.store.sqlite_store import SqliteStore
 
@@ -21,6 +22,9 @@ def volume_dashboard(store: SqliteStore, vol_key: str) -> dict[str, Any] | None:
     used = int(vol["used_pages"])
     quota = int(vol["quota_pages"])
     headroom = max(0, quota - used)
+    pending = [q for q in quarantine if q.get("dispute_state") == "pending"]
+    clock_row = store.fetchone("SELECT * FROM volume_clock WHERE volume_id = ?", (volume_id,))
+    reconcile = reconcile_clock_surfaces(store, vol_key)
     return {
         "vol_key": vol_key,
         "shard_id": int(vol["shard_id"]),
@@ -31,8 +35,14 @@ def volume_dashboard(store: SqliteStore, vol_key: str) -> dict[str, Any] | None:
         "formal_page_estimate": formal_pages,
         "mixed_page_estimate": mixed_pages,
         "quarantine_rows": len(quarantine),
+        "pending_disputes": len(pending),
+        "clock_policy": None if clock_row is None else clock_row["policy"],
+        "clock_locked": False if clock_row is None else bool(clock_row["locked"]),
+        "epoch_high_water": None if clock_row is None else clock_row["epoch_high_water"],
         "status": vol["status"],
         "note": vol["note"],
+        "settled": reconcile["ok"],
+        "settlement": reconcile,
     }
 
 

@@ -34,7 +34,13 @@ window.WalsegIngestLane = {
       <button class="btn" :disabled="busy" @click="submit">开始投喂</button>
     </div>
     <p v-if="message" class="muted">{{ message }}</p>
-    <div v-if="lastJob" class="muted">最近：{{ lastJob.job_key }} · 好页 {{ lastJob.good_pages }} / 坏页 {{ lastJob.bad_pages }}</div>
+    <div v-if="lastJob" class="muted">
+      最近：{{ lastJob.job_key }} · 好页 {{ lastJob.good_pages }} / 坏页 {{ lastJob.bad_pages }}
+      · 回绕 {{ lastJob.rewound_pages || 0 }} · 丢弃 {{ lastJob.dropped_pages || 0 }}
+      · 正式净增 {{ lastJob.formal_pages || 0 }} 页 · 口径 {{ lastJob.clock_policy }}
+    </div>
+    <p v-if="lastJob && lastJob.formal_pages === 0 && (lastJob.rewound_pages || lastJob.dropped_pages)"
+       class="tag-warn">本次全为倒拨回绕段：正式段卷零增，未当新段升格。</p>
     <ul class="muted" style="margin-top:10px;padding-left:18px">
       <li>段文件须为 512 字节整数倍，否则上传直接被拒。</li>
       <li>严检 CRC 开启时单页校验失败会记入隔离廊。</li>
